@@ -180,7 +180,14 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 .homemenu button{padding:9px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font-weight:700}
 .home .flist{max-height:none}
 .bulkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;border:1px solid var(--sel);border-radius:10px;background:var(--panel)}
-.bulkbar button.primary{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.bulkbar{gap:10px}
+.bulkbar .bgrp{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.bulkbar .bgrp.sel{background:transparent}
+.bulkbar .bgrp .bl{font-size:12px;color:var(--muted);white-space:nowrap}
+.bulkbar .bgrp b{font-family:var(--mono);font-size:13px;color:var(--sel);white-space:nowrap;margin-left:4px}
+.bulkbar button{padding:7px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font-weight:700;white-space:nowrap}
+.bulkbar button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bulkbar button.go:active{filter:brightness(.9)}
 .bulkbar select{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:inherit;font:inherit}
 .flist button .off{color:var(--muted);font-size:11px;margin-left:6px;border:1px solid var(--line);border-radius:999px;padding:0 6px;background:var(--panel2)}
 .flist button.isoff{opacity:.6}
@@ -331,7 +338,13 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 <div class="home">
   <div class="homebar"><input type="search" id="q" placeholder="圃場名で絞る" autocomplete="off"><div class="chips" id="areaChips"></div></div>
   <div class="homemenu"><button type="button" id="go-matreg">資材登録</button><button type="button" id="go-order">発注まとめ</button><span style="flex:1"></span><button type="button" id="bulkBtn" aria-pressed="false">まとめて変える</button></div>
-  <div class="bulkbar" id="bulkbar" hidden><button type="button" id="bulkAll">今の絞り込みを全選択</button><button type="button" id="bulkNone">選択を外す</button><span id="bulkN" class="note" style="margin:0"></span><span style="flex:1"></span><button type="button" id="bulkOn" class="primary">対象にする</button><select id="bulkReason"><option>休耕</option><option>候補地</option><option>他作物</option></select><button type="button" id="bulkOff">対象外にする</button><span style="border-left:1px solid var(--line);height:24px"></span><select id="bulkPat"></select><button type="button" id="bulkPatBtn">パターンを割当</button><span style="border-left:1px solid var(--line);height:24px"></span><select id="bulkArea"></select><button type="button" id="bulkAreaBtn">エリアを変える</button></div>
+  <div class="bulkbar" id="bulkbar" hidden>
+    <span class="bgrp sel"><button type="button" id="bulkAll">今の絞り込みを全選択</button><button type="button" id="bulkNone">選択を外す</button><b id="bulkN"></b></span>
+    <span class="bl" style="font-size:12px;color:var(--muted)">チェックした圃場を →</span>
+    <span class="bgrp"><span class="bl">対象</span><button type="button" id="bulkOn" class="go">対象にする</button><select id="bulkReason"><option>休耕</option><option>候補地</option><option>他作物</option></select><button type="button" id="bulkOff" class="go">対象外にする</button></span>
+    <span class="bgrp"><span class="bl">エリア</span><select id="bulkArea"></select><button type="button" id="bulkAreaBtn" class="go">エリアを変える</button></span>
+    <span class="bgrp"><span class="bl">パターン</span><select id="bulkPat"></select><button type="button" id="bulkPatBtn" class="go">パターンを割当</button></span>
+  </div>
   <div class="flist" id="flist"></div>
   <div class="addf"><input type="text" id="nfName" placeholder="新しい圃場名"><input type="number" id="nfArea" placeholder="面積a" step="0.1" style="width:80px"><button type="button" id="nfAdd">追加</button></div>
 </div>
@@ -645,11 +658,11 @@ function renderList(){
     html+=`<button type="button" data-id="${f.id}" class="${t?'':'isoff'}" aria-pressed="${regSel&&regSel.id===f.id}"><span>${bulkMode?`<input type="checkbox" data-ck="${f.id}" ${bulkSel.has(f.id)?'checked':''}>`:''}${esc(f.n)}${f.hasOutline?' <span class="ok">登録済</span>':''}${DESIGNED[f.id]?' <span class="dz">設計済</span>':''}${t?'':` <span class="off">対象外・${esc(offR(f.id))}</span>`}${(pt&&pt.own)?` <span class="ar" style="color:var(--head);border-color:var(--head)">${esc(pt.name)}</span>`:''}<span class="ar ${a?'':'none'}">${a||'エリア未設定'}</span></span><span class="a">${f.a.toFixed(2)}a</span></button>`; }
   box.innerHTML=html||'<p class="note">該当なし</p>';
   box.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{ if(bulkMode){ const id=+b.dataset.id; bulkSel.has(id)?bulkSel.delete(id):bulkSel.add(id); renderList(); return; } selectField(+b.dataset.id); });
-  $('bulkbar').hidden=!bulkMode; $('bulkBtn').setAttribute('aria-pressed',bulkMode); if(window.szAreas){ const cura=$('bulkArea').value; $('bulkArea').innerHTML='<option value="">エリアをグループ任せに戻す</option>'+window.szAreas().map(a=>`<option>${a}</option>`).join(''); if([...$('bulkArea').options].some(o=>o.value===cura)) $('bulkArea').value=cura; } $('bulkN').textContent=bulkMode?`${bulkSel.size}枚 選択中`:''; renderList.shown=shown;
-  if(window.szPatterns){ const cur=$('bulkPat').value; $('bulkPat').innerHTML='<option value="">エリアの基本に戻す</option>'+window.szPatterns().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''); if([...$('bulkPat').options].some(o=>o.value===cur)) $('bulkPat').value=cur; }
+  $('bulkbar').hidden=!bulkMode; $('bulkBtn').setAttribute('aria-pressed',bulkMode); if(window.szAreas){ const cura=$('bulkArea').value; $('bulkArea').innerHTML='<option value="">エリアを選ぶ…</option>'+window.szAreas().map(a=>`<option>${a}</option>`).join('')+'<option value="__none">（エリアを外してグループ任せに）</option>'; if([...$('bulkArea').options].some(o=>o.value===cura)) $('bulkArea').value=cura; } $('bulkN').textContent=bulkMode?`${bulkSel.size}枚 選択中`:''; renderList.shown=shown;
+  if(window.szPatterns){ const cur=$('bulkPat').value; $('bulkPat').innerHTML='<option value="">パターンを選ぶ…</option>'+window.szPatterns().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')+'<option value="__reset">（圃場ごとの割当を外してエリアの基本に）</option>'; if([...$('bulkPat').options].some(o=>o.value===cur)) $('bulkPat').value=cur; }
 }
 $('q').addEventListener('input',renderList);
-$('bulkAreaBtn').addEventListener('click',()=>{ if(!bulkSel.size||!window.szSetArea) return; window.szSetArea([...bulkSel],$('bulkArea').value); bulkSel.clear(); renderList(); });
+$('bulkAreaBtn').addEventListener('click',()=>{ const v=$('bulkArea').value; if(!bulkSel.size){ $('bulkN').textContent='先に圃場にチェック'; return; } if(!v){ $('bulkArea').focus(); return; } if(!window.szSetArea) return; window.szSetArea([...bulkSel],v==='__none'?'':v); bulkSel.clear(); renderList(); });
 window.uneRenderList=()=>{ if(SCREEN==='home') renderList(); };
 $('rmField').addEventListener('click',async()=>{ const b=$('rmField'); if(!regSel) return; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='ほんまに消す？（もう一回押す）'; setTimeout(()=>{ b.dataset.arm=''; b.textContent='この圃場を一覧から消す'; },5000); return; } const id=regSel.id; b.disabled=true; try{ await api('removeField',{fieldId:id}); }catch(e){ alert(e.message); b.disabled=false; return; } b.disabled=false; b.dataset.arm=''; b.textContent='この圃場を一覧から消す'; const i=FIELDS.findIndex(f=>f.id===id); if(i>=0) FIELDS.splice(i,1); regSel=null; showScreen('home'); });
 $('bulkBtn').onclick=()=>{ bulkMode=!bulkMode; if(!bulkMode) bulkSel.clear(); renderList(); };
@@ -657,7 +670,7 @@ $('bulkAll').onclick=()=>{ (renderList.shown||[]).forEach(id=>bulkSel.add(id)); 
 $('bulkNone').onclick=()=>{ bulkSel.clear(); renderList(); };
 $('bulkOn').onclick=()=>{ if(!bulkSel.size||!window.szSetTarget) return; window.szSetTarget([...bulkSel],true); bulkSel.clear(); renderList(); };
 $('bulkOff').onclick=()=>{ if(!bulkSel.size||!window.szSetTarget) return; window.szSetTarget([...bulkSel],false,$('bulkReason').value); bulkSel.clear(); renderList(); };
-$('bulkPatBtn').onclick=()=>{ if(!bulkSel.size||!window.szSetPattern) return; window.szSetPattern([...bulkSel],$('bulkPat').value); bulkSel.clear(); renderList(); };
+$('bulkPatBtn').onclick=()=>{ const v=$('bulkPat').value; if(!bulkSel.size){ $('bulkN').textContent='先に圃場にチェック'; return; } if(!v){ $('bulkPat').focus(); return; } if(!window.szSetPattern) return; window.szSetPattern([...bulkSel],v==='__reset'?'':v); bulkSel.clear(); renderList(); };
 async function selectField(id){
   if(SCREEN==='design'&&!confirmLeave()) return; dirty=false;
   regSel=FIELDS.find(f=>f.id===id); if(!regSel) return; $('reg-name').textContent='読み込み中…'; $('title').textContent=regSel.n;
