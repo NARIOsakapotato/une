@@ -190,6 +190,13 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 .flist button .ar{font-size:11px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:999px;padding:0 6px}
 .flist button .ar.none{color:var(--warn);border-color:var(--warn)}
 .backbtn{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--panel2);color:var(--fg);white-space:nowrap}
+.rmbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.rmbar button{padding:7px 12px;border-radius:8px;background:var(--panel2);color:var(--danger);font-weight:700;border:1px solid var(--line)}
+.rmbar button[data-arm="1"]{background:var(--danger);color:#fff;border-color:var(--danger)}
+.szs .achipx{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--panel2);font-size:13px}
+.szs .achipx b{font-family:var(--mono);font-weight:500;opacity:.7;font-size:12px}
+.szs .achipx input{width:110px;padding:3px 6px;font-size:13px}
+.szs .achipx button{padding:2px 7px;font-size:12px;background:transparent}
 #ctxArea{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .matwrap{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
 .szs .regwrap{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
@@ -324,7 +331,7 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 <div class="home">
   <div class="homebar"><input type="search" id="q" placeholder="圃場名で絞る" autocomplete="off"><div class="chips" id="areaChips"></div></div>
   <div class="homemenu"><button type="button" id="go-matreg">資材登録</button><button type="button" id="go-order">発注まとめ</button><span style="flex:1"></span><button type="button" id="bulkBtn" aria-pressed="false">まとめて変える</button></div>
-  <div class="bulkbar" id="bulkbar" hidden><button type="button" id="bulkAll">今の絞り込みを全選択</button><button type="button" id="bulkNone">選択を外す</button><span id="bulkN" class="note" style="margin:0"></span><span style="flex:1"></span><button type="button" id="bulkOn" class="primary">対象にする</button><select id="bulkReason"><option>休耕</option><option>候補地</option><option>他作物</option></select><button type="button" id="bulkOff">対象外にする</button><span style="border-left:1px solid var(--line);height:24px"></span><select id="bulkPat"></select><button type="button" id="bulkPatBtn">パターンを割当</button></div>
+  <div class="bulkbar" id="bulkbar" hidden><button type="button" id="bulkAll">今の絞り込みを全選択</button><button type="button" id="bulkNone">選択を外す</button><span id="bulkN" class="note" style="margin:0"></span><span style="flex:1"></span><button type="button" id="bulkOn" class="primary">対象にする</button><select id="bulkReason"><option>休耕</option><option>候補地</option><option>他作物</option></select><button type="button" id="bulkOff">対象外にする</button><span style="border-left:1px solid var(--line);height:24px"></span><select id="bulkPat"></select><button type="button" id="bulkPatBtn">パターンを割当</button><span style="border-left:1px solid var(--line);height:24px"></span><select id="bulkArea"></select><button type="button" id="bulkAreaBtn">エリアを変える</button></div>
   <div class="flist" id="flist"></div>
   <div class="addf"><input type="text" id="nfName" placeholder="新しい圃場名"><input type="number" id="nfArea" placeholder="面積a" step="0.1" style="width:80px"><button type="button" id="nfAdd">追加</button></div>
 </div>
@@ -347,6 +354,7 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
     <p class="areacheck" id="reg-area"></p>
     <div id="map" class="gmap"></div>
   </div>
+  <div class="rmbar"><button type="button" id="rmField">この圃場を一覧から消す</button><span class="note" style="margin:0;padding:0">一覧から外すだけ。外周・設計のデータは残る（戻すときはシート「圃場」の「有効」を TRUE に）</span></div>
 </section>
 </div>
 </div>
@@ -452,6 +460,8 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 <div id="scr-shizai" class="szs" hidden>
 
 <section id="sz-v-reg" hidden>
+  <h2><b>エリア</b><span>圃場をまとめる単位。足したら圃場一覧・まとめて変える・発注まとめに出る。消せるのは圃場がひとつも入ってないエリアだけ</span></h2>
+  <div class="bar" id="sz-areaBar"></div>
   <h2><b>設計パターン</b><span>施肥・農薬の組み方。エリア一括でも、圃場ごとでも割り当てられる</span></h2>
   <div class="bar" id="sz-patBar"></div>
   <div class="bar" id="sz-areaPatBar"></div>
@@ -495,7 +505,7 @@ input[type=search]{width:100%;font:inherit;font-size:14px;padding:9px 12px;borde
 <section id="sz-v-order" hidden>
   <div class="bar"><label>見る <select id="sz-oScope"></select></label><label>単位 <select id="sz-oUnit"><option value="pack">袋・本数（切り上げ）</option><option value="qty">正味量</option></select></label></div>
   <div class="stats" id="sz-orderStats"></div>
-  <div class="tblwrap"><table id="sz-orderTbl"><thead><tr><th>分類</th><th>品名</th><th class="num">八尾</th><th class="num">河南</th><th class="num">羽曳野</th><th class="num">富田林</th><th class="num">しまやん</th><th class="num">合計</th><th>荷姿</th><th class="num">金額 円</th></tr></thead><tbody></tbody></table></div>
+  <div class="tblwrap"><table id="sz-orderTbl"><thead><tr id="sz-orderHead"></tr></thead><tbody></tbody></table></div>
   <p class="hint">圃場ごとに「その圃場のパターン × 面積」で出して、エリア別に足してる。袋数は圃場ごとに切り上げ。まとめて買って小分けするなら「正味量」で見る。</p>
 </section>
 
@@ -576,7 +586,7 @@ function drawAllFields(){
 }
 function fitAllFields(){ const b=new google.maps.LatLngBounds(); let n=0; FIELDS.forEach(f=>{ if(f.outline) f.outline.forEach(p=>{ b.extend({lat:+p[0],lng:+p[1]}); n++; }); }); if(n) regMap.fitBounds(b,60); }
 let viewOnly=false, SCREEN='home';
-const AREAS_H=['八尾','河南','羽曳野','富田林','しまやん']; let homeArea='all', bulkMode=false, bulkSel=new Set();
+const AREAS_H0=['八尾','河南','羽曳野','富田林','しまやん']; const areasH=()=>window.szAreas?window.szAreas():AREAS_H0; let homeArea='all', bulkMode=false, bulkSel=new Set();
 // 画面：home（圃場一覧）／圃場の4画面 reg=外周・view=設計図・design=設計する・mat=資材／matreg=資材登録・order=発注まとめ
 function showScreen(k){ SCREEN=k; const fieldCtx=['reg','view','design','mat'].includes(k); const isDesign=(k==='view'||k==='design');
   $('scr-home').hidden=k!=='home'; $('scr-reg').hidden=k!=='reg'; $('scr-design').hidden=!isDesign; $('scr-mat').hidden=k!=='mat'; $('scr-shizai').hidden=!(k==='matreg'||k==='order');
@@ -626,19 +636,22 @@ function pixelToLatLng(map,ov,div,e){ const pr=ov.getProjection(); if(!pr) retur
 // ===== 圃場登録 =====
 function renderList(){
   const q=($('q').value||'').trim(); const box=$('flist'); let html='', g=null; const areaOf=id=>window.szAreaOf?window.szAreaOf(id):''; const isT=id=>window.szIsTarget?window.szIsTarget(id):true; const offR=id=>window.szOffReason?window.szOffReason(id):'';
-  const counts={all:0,none:0,off:0}; AREAS_H.forEach(a=>counts[a]=0); FIELDS.forEach(f=>{ if(!isT(f.id)){ counts.off++; return; } counts.all++; const a=areaOf(f.id); if(a) counts[a]++; else counts.none++; });
-  $('areaChips').innerHTML=[['all','対象 全部'],...AREAS_H.map(a=>[a,a]),['none','未設定'],['off','対象外']].map(([k,l])=>`<button type="button" data-a="${k}" aria-pressed="${homeArea===k}">${l} <small>${counts[k]}</small></button>`).join('');
+  const counts={all:0,none:0,off:0}; areasH().forEach(a=>counts[a]=0); FIELDS.forEach(f=>{ if(!isT(f.id)){ counts.off++; return; } counts.all++; const a=areaOf(f.id); if(a) counts[a]++; else counts.none++; });
+  $('areaChips').innerHTML=[['all','対象 全部'],...areasH().map(a=>[a,a]),['none','未設定'],['off','対象外']].map(([k,l])=>`<button type="button" data-a="${k}" aria-pressed="${homeArea===k}">${l} <small>${counts[k]}</small></button>`).join('');
   $('areaChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{ homeArea=b.dataset.a; renderList(); });
-  const ord=f=>{ const a=areaOf(f.id); return a?AREAS_H.indexOf(a):99; }; const list=FIELDS.slice().sort((x,y)=>ord(x)-ord(y)||x.g.localeCompare(y.g,'ja')||x.n.localeCompare(y.n,'ja'));
+  const ord=f=>{ const a=areaOf(f.id); return a?areasH().indexOf(a):99; }; const list=FIELDS.slice().sort((x,y)=>ord(x)-ord(y)||x.g.localeCompare(y.g,'ja')||x.n.localeCompare(y.n,'ja'));
   const shown=[]; for(const f of list){ if(q&&!f.n.includes(q)) continue; const a=areaOf(f.id); const t=isT(f.id); if(homeArea==='off'){ if(t) continue; } else { if(!t) continue; if(homeArea!=='all'&&(homeArea==='none'?!!a:a!==homeArea)) continue; } shown.push(f.id); if(f.g!==g){g=f.g; html+=`<div class="g">${esc(g)}</div>`;}
     const pt=(t&&window.szPatOf)?window.szPatOf(f.id):null;
     html+=`<button type="button" data-id="${f.id}" class="${t?'':'isoff'}" aria-pressed="${regSel&&regSel.id===f.id}"><span>${bulkMode?`<input type="checkbox" data-ck="${f.id}" ${bulkSel.has(f.id)?'checked':''}>`:''}${esc(f.n)}${f.hasOutline?' <span class="ok">登録済</span>':''}${DESIGNED[f.id]?' <span class="dz">設計済</span>':''}${t?'':` <span class="off">対象外・${esc(offR(f.id))}</span>`}${(pt&&pt.own)?` <span class="ar" style="color:var(--head);border-color:var(--head)">${esc(pt.name)}</span>`:''}<span class="ar ${a?'':'none'}">${a||'エリア未設定'}</span></span><span class="a">${f.a.toFixed(2)}a</span></button>`; }
   box.innerHTML=html||'<p class="note">該当なし</p>';
   box.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{ if(bulkMode){ const id=+b.dataset.id; bulkSel.has(id)?bulkSel.delete(id):bulkSel.add(id); renderList(); return; } selectField(+b.dataset.id); });
-  $('bulkbar').hidden=!bulkMode; $('bulkBtn').setAttribute('aria-pressed',bulkMode); $('bulkN').textContent=bulkMode?`${bulkSel.size}枚 選択中`:''; renderList.shown=shown;
+  $('bulkbar').hidden=!bulkMode; $('bulkBtn').setAttribute('aria-pressed',bulkMode); if(window.szAreas){ const cura=$('bulkArea').value; $('bulkArea').innerHTML='<option value="">エリアをグループ任せに戻す</option>'+window.szAreas().map(a=>`<option>${a}</option>`).join(''); if([...$('bulkArea').options].some(o=>o.value===cura)) $('bulkArea').value=cura; } $('bulkN').textContent=bulkMode?`${bulkSel.size}枚 選択中`:''; renderList.shown=shown;
   if(window.szPatterns){ const cur=$('bulkPat').value; $('bulkPat').innerHTML='<option value="">エリアの基本に戻す</option>'+window.szPatterns().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''); if([...$('bulkPat').options].some(o=>o.value===cur)) $('bulkPat').value=cur; }
 }
 $('q').addEventListener('input',renderList);
+$('bulkAreaBtn').addEventListener('click',()=>{ if(!bulkSel.size||!window.szSetArea) return; window.szSetArea([...bulkSel],$('bulkArea').value); bulkSel.clear(); renderList(); });
+window.uneRenderList=()=>{ if(SCREEN==='home') renderList(); };
+$('rmField').addEventListener('click',async()=>{ const b=$('rmField'); if(!regSel) return; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='ほんまに消す？（もう一回押す）'; setTimeout(()=>{ b.dataset.arm=''; b.textContent='この圃場を一覧から消す'; },5000); return; } const id=regSel.id; b.disabled=true; try{ await api('removeField',{fieldId:id}); }catch(e){ alert(e.message); b.disabled=false; return; } b.disabled=false; b.dataset.arm=''; b.textContent='この圃場を一覧から消す'; const i=FIELDS.findIndex(f=>f.id===id); if(i>=0) FIELDS.splice(i,1); regSel=null; showScreen('home'); });
 $('bulkBtn').onclick=()=>{ bulkMode=!bulkMode; if(!bulkMode) bulkSel.clear(); renderList(); };
 $('bulkAll').onclick=()=>{ (renderList.shown||[]).forEach(id=>bulkSel.add(id)); renderList(); };
 $('bulkNone').onclick=()=>{ bulkSel.clear(); renderList(); };
@@ -1022,7 +1035,7 @@ function drawPlan({P,k}){
 // ===== 資材（基本施肥設計）：本番はシートの「資材設計」に保存 =====
 window.szInit=function(initMat,initVer){ if(window.__szReady) return; window.__szReady=true;
 const FIELDS=window.FIELDS_ALL;
-const AREAS=['八尾','河南','羽曳野','富田林','しまやん'];
+const AREAS0=['八尾','河南','羽曳野','富田林','しまやん']; let AREAS=AREAS0.slice();
 const AREA_OF_GROUP={'八尾圃場':'八尾','河南町圃場':'河南','羽曳野圃場':'羽曳野','富田林圃場':'富田林','和歌山':'しまやん'};
 const CATS0=['肥料（粒剤）','農薬（粒剤・粉剤・液剤）','土壌改良剤','除草剤','バイオスティミュラント資材','その他資材','生分解性マルチ'];
 let CATS=CATS0.slice();
@@ -1060,7 +1073,8 @@ function load(){ let d=initMat;
   if(!S.ui) S.ui={}; S.ui=Object.assign({pat:null,view:'area',basis:'meas',scope:'all',ounit:'pack'},S.ui); if(!S.fields) S.fields={}; if(!S.areaPat) S.areaPat={};
   if(!S.items) S.items=[];
   if(!S.ui.pat||!S.patterns.find(p=>p.id===S.ui.pat)) S.ui.pat=S.patterns[0]&&S.patterns[0].id;
-  if(S.cats&&S.cats.length) CATS=S.cats; else S.cats=CATS; }
+  if(S.cats&&S.cats.length) CATS=S.cats; else S.cats=CATS;
+  if(S.areas&&S.areas.length){ AREAS=S.areas.slice(); AREAS0.forEach(a=>{ if(!AREAS.includes(a)) AREAS.push(a); }); S.areas=AREAS.slice(); } else S.areas=AREAS0.slice(); }
 let matVer=initVer||0, saveT=null, saving=false, pendingAgain=false;
 function save(){ clearTimeout(saveT); setStat('保存待ち…','busy'); saveT=setTimeout(flush,1200); }
 async function flush(){ saveT=null; if(saving){ pendingAgain=true; return; } saving=true; setStat('保存中…','busy');
@@ -1086,6 +1100,8 @@ window.szSetTarget=(ids,on,reason)=>{ ids.forEach(id=>{ const f=FIELDS.find(x=>x
 window.szAreaOf=id=>{ const f=FIELDS.find(x=>x.id===+id); return f?areaOf(f):''; };
 window.szPatOf=id=>{ const f=FIELDS.find(x=>x.id===+id); return f?{id:patOf(f),name:patName(patOf(f)),own:patIsOwn(f)}:null; };
 window.szPatterns=()=>S.patterns.map(p=>({id:p.id,name:p.name}));
+window.szAreas=()=>AREAS.slice();
+window.szSetArea=(ids,a)=>{ ids.forEach(id=>{ const f=FIELDS.find(x=>x.id===+id); if(!f) return; const st=fstate(f); if(a) st.area=a; else delete st.area; }); save(); };
 window.szSetPattern=(ids,pid)=>{ ids.forEach(id=>{ const f=FIELDS.find(x=>x.id===+id); if(!f) return; const st=fstate(f); if(pid) st.pat=pid; else delete st.pat; }); save(); };
 function areaA(f){ const st=fstate(f); if(st.measA) return +st.measA; const real=window.uneAreaOf?window.uneAreaOf(f.id):0; return real>0?real:(+f.a||0); }
 function designRidge(f){ const d=window.DESIGNED_ALL&&window.DESIGNED_ALL[f.id]; return d&&d.ridgeM>0?Math.round(d.ridgeM):null; }
@@ -1116,6 +1132,15 @@ window.szShow=v=>{ S.ui.view=v; render(); };
 window.szRender=()=>render();
 
 // ---- パターン管理（資材登録ページの上）----
+function renderAreaBar(){ const box=$('sz-areaBar'); if(!box) return; const cnt=a=>FIELDS.filter(f=>areaOf(f)===a).length;
+  box.innerHTML=AREAS.map(a=>{ const builtin=AREAS0.includes(a); const c=cnt(a); return `<span class="achipx">${builtin?esc(a):`<input type="text" data-an="${esc(a)}" value="${esc(a)}" title="名前を変える">`}<b>${c}枚</b>${builtin?'':`<button type="button" class="danger" data-ad="${esc(a)}" ${c?'disabled title="圃場が入ってるエリアは消せへん。先に圃場のエリアを変えて"':'title="このエリアを消す"'}>✕</button>`}</span>`; }).join('')
+    +`<input type="text" id="sz-newArea" placeholder="新しいエリア名（例：加納）" style="width:210px"><button type="button" id="sz-addArea">＋ エリアを足す</button><span class="hint" id="sz-areaMsg" style="margin:0"></span>`;
+  const msg=$('sz-areaMsg'); const after=()=>{ S.areas=AREAS.slice(); save(); render(); if(window.uneRenderList) window.uneRenderList(); };
+  $('sz-addArea').onclick=()=>{ const v=($('sz-newArea').value||'').trim(); if(!v){ msg.textContent='エリア名を入れて'; return; } if(AREAS.includes(v)){ msg.textContent='もうある：'+v; return; } AREAS.push(v); after(); };
+  $('sz-newArea').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('sz-addArea').click(); } });
+  box.querySelectorAll('input[data-an]').forEach(inp=>inp.addEventListener('change',()=>{ const old=inp.dataset.an; const v=inp.value.trim(); if(!v||v===old){ inp.value=old; return; } if(AREAS.includes(v)){ msg.textContent='もうある：'+v; inp.value=old; return; }
+    AREAS[AREAS.indexOf(old)]=v; if(S.areaPat[old]!==undefined){ S.areaPat[v]=S.areaPat[old]; delete S.areaPat[old]; } Object.values(S.fields).forEach(st=>{ if(st.area===old) st.area=v; }); if(S.ui.scope===old) S.ui.scope=v; after(); }));
+  box.querySelectorAll('button[data-ad]').forEach(b=>b.onclick=()=>{ const a=b.dataset.ad; if(cnt(a)) return; AREAS=AREAS.filter(x=>x!==a); delete S.areaPat[a]; if(S.ui.scope===a) S.ui.scope='all'; after(); }); }
 function renderPatBar(){ const useN=pid=>FIELDS.filter(f=>isTarget(f)&&patOf(f)===pid).length;
   $('sz-patBar').innerHTML=S.patterns.map(p=>`<span class="chip" style="display:inline-flex;gap:6px;align-items:center;font-family:var(--sans);font-size:12px;padding:4px 6px 4px 10px;color:var(--fg)"><input type="text" data-pn="${p.id}" value="${esc(p.name)}" style="width:${Math.max(4,p.name.length+1)}em;border:0;background:transparent;padding:0"><small style="color:var(--muted)">${useN(p.id)}枚${AREAS.filter(a=>S.areaPat[a]===p.id).length?'・基本:'+AREAS.filter(a=>S.areaPat[a]===p.id).join('/'):''}</small><button type="button" data-pcopy="${p.id}" title="コピーして新しいパターンに" style="padding:0 6px;background:transparent">⧉</button><button type="button" data-pdel="${p.id}" class="danger" style="padding:0 6px;background:transparent" ${useN(p.id)||AREAS.some(a=>S.areaPat[a]===p.id)?'disabled title="使ってる圃場かエリアがある"':''}>✕</button></span>`).join('')+`<input type="text" id="sz-newPat" placeholder="新しいパターン名（例：河南・砂地）" style="width:220px"><button type="button" id="sz-addPat">＋ パターンを足す</button>`;
   $('sz-patBar').querySelectorAll('input[data-pn]').forEach(el=>el.addEventListener('change',()=>{ const p=patById(el.dataset.pn); const v=el.value.trim(); if(!v||S.patterns.some(x=>x!==p&&x.name===v)){ el.value=p.name; return; } p.name=v; save(); setTimeout(render,0); }));
@@ -1124,7 +1149,8 @@ function renderPatBar(){ const useN=pid=>FIELDS.filter(f=>isTarget(f)&&patOf(f)=
   $('sz-addPat').onclick=()=>{ const v=$('sz-newPat').value.trim(); if(!v||S.patterns.some(p=>p.name===v)) return; S.patterns.push({id:'p'+nid(),name:v,memo:''}); save(); render(); };
   $('sz-newPat').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sz-addPat').click(); });
   // エリアの基本パターン（圃場ごとの指定がない圃場はこれで計算）
-  $('sz-areaPatBar').innerHTML='<span class="lbl">エリアの基本パターン</span>'+AREAS.map(a=>`<label style="display:inline-flex;align-items:center;gap:4px;font-size:13px">${a}<select data-ap="${a}">${S.patterns.map(p=>`<option value="${p.id}" ${S.areaPat[a]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`).join('');
+  renderAreaBar();
+  $('sz-areaPatBar').innerHTML='<span class="lbl">エリアの基本パターン</span>'+AREAS.map(a=>`<label style="display:inline-flex;align-items:center;gap:4px;font-size:13px">${a}<select data-ap="${a}">${S.patterns.some(p=>p.id===S.areaPat[a])?'':'<option value="" selected>（まだ決めてない）</option>'}${S.patterns.map(p=>`<option value="${p.id}" ${S.areaPat[a]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`).join('');
   $('sz-areaPatBar').querySelectorAll('select[data-ap]').forEach(sel=>sel.onchange=()=>{ S.areaPat[sel.dataset.ap]=sel.value; save(); render(); if(window.uneRenderList) window.uneRenderList(); });
   $('sz-patTbl').innerHTML=`<thead><tr><th>パターン</th><th class="num">圃場</th><th>基本にしてるエリア</th><th class="num">資材</th><th class="num" title="10aあたりの成分 kg（10aあたり・散布の資材の合計）">N</th><th class="num">P</th><th class="num">K</th><th class="num">Mg</th><th class="num">Ca</th><th></th></tr></thead><tbody>${S.patterns.map(p=>{ const t=patNPK(p.id); return `<tr><td><b>${esc(p.name)}</b></td><td class="num">${useN(p.id)}枚</td><td>${AREAS.filter(a=>S.areaPat[a]===p.id).join('・')||MUT}</td><td class="num">${itemsOf(p.id).length}</td>${NPK_KEYS.map(x=>`<td class="num">${t[x]>0.005?fmt(t[x],t[x]<1?2:1):MUT}</td>`).join('')}<td class="mut" style="font-size:11px">kg/10a</td></tr>`; }).join('')}</tbody>`; }
 
@@ -1252,9 +1278,8 @@ window.szRenderField=function(fid,containerId){ const f=FIELDS.find(x=>x.id===+f
   bind(); };
 
 // ---- 発注まとめ（エリア別。各圃場はそのパターンで計算）----
-$('sz-oScope').innerHTML=`<option value="all">全エリア</option>`+AREAS.map(a=>`<option>${a}だけ</option>`).join('');
 $('sz-oScope').onchange=()=>{ S.ui.scope=$('sz-oScope').value; renderOrder(); save(); }; $('sz-oUnit').onchange=()=>{ S.ui.ounit=$('sz-oUnit').value; renderOrder(); save(); };
-function renderOrder(){ $('sz-oScope').value=S.ui.scope||'all'; $('sz-oUnit').value=S.ui.ounit||'pack'; const scope=($('sz-oScope').value||'all').replace('だけ',''); const byPack=$('sz-oUnit').value==='pack';
+function renderOrder(){ $('sz-oScope').innerHTML=`<option value="all">全エリア</option>`+AREAS.map(a=>`<option>${esc(a)}だけ</option>`).join(''); if(!AREAS.includes((S.ui.scope||'all').replace('だけ',''))&&S.ui.scope!=='all') S.ui.scope='all'; $('sz-orderHead').innerHTML='<th>分類</th><th>品名</th>'+AREAS.map(a=>`<th class="num">${esc(a)}</th>`).join('')+'<th class="num">合計</th><th>荷姿</th><th class="num">金額 円</th>'; $('sz-oScope').value=S.ui.scope||'all'; $('sz-oUnit').value=S.ui.ounit||'pack'; const scope=($('sz-oScope').value||'all').replace('だけ',''); const byPack=$('sz-oUnit').value==='pack';
   const rows={}; let cost=0, fieldsN=0;
   FIELDS.filter(f=>isTarget(f)).forEach(f=>{ const area=areaOf(f); if(!area) return; if(scope!=='all'&&scope!==area) return; fieldsN++;
     fieldItems(f).forEach(it=>{ if(!it.name) return; const key=it.cat+'|'+it.name+'|'+it.unit; rows[key]=rows[key]||{cat:it.cat,name:it.name,unit:it.unit,packUnit:it.packUnit,pack:it.pack,price:it.price,per:{},qty:{},cost:0};
@@ -1262,7 +1287,7 @@ function renderOrder(){ $('sz-oScope').value=S.ui.scope||'all'; $('sz-oUnit').va
   const list=Object.values(rows).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||a.name.localeCompare(b.name,'ja')); list.forEach(r=>cost+=r.cost);
   $('sz-orderStats').innerHTML=`<div class="stat"><b>${fieldsN}</b><span>圃場 枚（対象）</span></div><div class="stat"><b>${list.length}</b><span>資材 品目</span></div><div class="stat"><b>${cost?fmt(cost,0):'–'}</b><span>概算 円（袋で買う・単価入力分）</span></div>`;
   $('sz-orderTbl').tBodies[0].innerHTML=list.map(r=>{ const cells=AREAS.map(a=>{ const v=byPack?r.per[a]:r.qty[a]; return `<td class="num">${v?fmt(v,byPack?0:1):''}</td>`; }).join(''); const tot=AREAS.reduce((s,a)=>s+(byPack?(r.per[a]||0):(r.qty[a]||0)),0);
-    return `<tr><td>${esc(r.cat)}</td><td>${esc(r.name)}</td>${cells}<td class="num"><b>${fmt(tot,byPack?0:1)}</b> ${byPack?esc(r.packUnit):esc(r.unit)}</td><td>${r.pack?`${r.pack}${esc(r.unit)}/${esc(r.packUnit)}`:'–'}</td><td class="num">${r.cost?fmt(r.cost,0):''}</td></tr>`; }).join('')||'<tr><td colspan="10" style="color:var(--muted)">品名が入った資材がまだない。</td></tr>';
+    return `<tr><td>${esc(r.cat)}</td><td>${esc(r.name)}</td>${cells}<td class="num"><b>${fmt(tot,byPack?0:1)}</b> ${byPack?esc(r.packUnit):esc(r.unit)}</td><td>${r.pack?`${r.pack}${esc(r.unit)}/${esc(r.packUnit)}`:'–'}</td><td class="num">${r.cost?fmt(r.cost,0):''}</td></tr>`; }).join('')||`<tr><td colspan="${5+AREAS.length}" style="color:var(--muted)">品名が入った資材がまだない。</td></tr>`;
 }
 
 load(); render();
